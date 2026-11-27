@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logging Basics · SIEM and event correlation</title>
+<style>
+:root{color-scheme:light;--ink:#173537;--green:#126355;--line:#c4d6cd;--paper:#fbfcf6;--muted:#445e59;font:100%/1.55 "DM Sans","Segoe UI",sans-serif;color:var(--ink);background:#edf4ee}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}main,header,footer{width:min(48rem,calc(100% - 2rem));margin:auto}
+header,footer,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap}
+header{padding:1rem 0;border-bottom:1px solid var(--line)}a{color:var(--green);text-underline-offset:.2em}header strong{font:700 1.1rem Georgia,serif}
+h1,h2,h3,p{margin:0}h1,h2{font:500 clamp(2.2rem,6vw,3.8rem)/1.04 Georgia,serif;letter-spacing:-.045em}h2{font-size:clamp(1.8rem,4.8vw,2.55rem)}h3,legend{font-weight:700;font-size:1.08rem}p+p{margin-top:.65rem}
+.intro{padding:1.7rem 0 1rem}.intro p{margin-top:.65rem;color:var(--muted);max-width:44rem}.eyebrow{font:700 .85rem/1.5 Consolas,monospace;color:var(--green);letter-spacing:.045em}
+nav{gap:.35rem;margin:.5rem 0 .9rem}nav button{flex:1;text-align:center;padding:.55rem .25rem}
+button,.cta{cursor:pointer;font:inherit;font-weight:650;border:1px solid #aabeb6;border-radius:.55rem;padding:.54rem .85rem;background:white;color:var(--ink)}button:hover,.cta:hover{border-color:var(--green)}button[aria-current=step],.cta{background:var(--green);color:white;border-color:var(--green)}.cta{display:inline-block;text-decoration:none}
+article{border:1px solid var(--line);background:var(--paper);padding:clamp(1.1rem,3.5vw,2rem);border-radius:1rem;box-shadow:0 8px 25px #24483a0b;margin:0 0 1rem}
+article>p,article>details,article>fieldset,article>h3,article>.panel,article>button,article>.row,article>.cta{margin-top:.9rem}article h2{margin:.3rem 0 .7rem}summary{cursor:pointer;color:var(--green);font-weight:650}details p{margin:.5rem 0 0}.panel,fieldset{border:1px solid var(--line);border-radius:.75rem;padding:1rem;background:#f1f6ee}fieldset{margin-inline:0;min-width:0}.panel strong{display:block}.tag{font:700 .88rem/1.5 Consolas,monospace;color:var(--green)}
+.choices{display:grid;gap:.45rem;margin:.55rem 0}.choices label{display:flex;align-items:baseline;gap:.65rem;background:white;border:1px solid var(--line);border-radius:.45rem;padding:.55rem .65rem;cursor:pointer}.choices input{accent-color:var(--green);flex:none}
+.flow{display:grid;grid-template-columns:1fr 3.5rem 1fr;align-items:center;gap:.4rem}.source{background:white;border:1px solid var(--line);padding:.5rem .6rem;border-radius:.45rem;margin:.3rem 0}.receiver{background:#204d49;color:white;border-radius:.6rem;padding:.8rem}.wire{position:relative;border-top:2px dashed #719289}.wire:after{content:"›";position:absolute;right:-.12rem;top:-1.04rem;font-size:1.35rem;color:var(--green)}.wire i{position:absolute;left:0;top:-.45rem;width:1rem;height:.75rem;background:#ffdc80;border:1px solid #805d16;opacity:0}
+.sending .wire i{animation:travel 1.25s ease-in-out 2}@keyframes travel{0%{opacity:0;transform:translateX(0)}18%,80%{opacity:1}100%{opacity:0;transform:translateX(2.4rem)}}
+.slips{padding:0;list-style:none;margin:.6rem 0}.slips li{background:white;border-left:3px solid #89b7a9;padding:.4rem .6rem;margin:.3rem 0}.slips b{color:var(--green)}.feedback{color:var(--green);font-weight:600;margin-top:.55rem}.feedback:empty{display:none}.controls{margin:1rem 0 2rem}.small{color:var(--muted);font-size:.95rem}
+:focus-visible{outline:3px solid #b27123;outline-offset:3px}h2:focus{outline:none}footer{padding:1rem 0 2rem;border-top:1px solid var(--line)}
+@media(max-width:32rem){nav{display:grid;grid-template-columns:1fr 1fr}.flow{grid-template-columns:1fr 1.4rem 1fr}.wire i{width:.65rem}.source,.receiver{padding:.4rem}.sending .wire i{animation:none}}
+@media(prefers-reduced-motion:reduce){.sending .wire i{animation:none}}
+</style></head>
+<body><header><strong>Logging Basics</strong><span>Signal Harbour</span></header>
+<main><div class="intro"><div class="eyebrow">SIEM and event correlation · 10–15 minutes</div><h1>How do two logs tell one story?</h1><p>The harbour office opens at 09:00. Your supervisor asks, “Was the staff map opened from Nia’s desk before opening time?” Follow three records to find out.</p></div>
+<nav aria-label="Lesson steps" id="steps" hidden><button data-page="0">1 · A log</button><button data-page="1">2 · A SIEM</button><button data-page="2">3 · A connection</button><button data-page="3">4 · An alert</button></nav>
+<article><span class="eyebrow">Read · About 2 minutes</span><h2 tabindex="-1">What is a log?</h2>
+<p>An <strong>event</strong> is something that happens. A <strong>log</strong> is a record a system keeps about it. When someone signs in at a desk, the sign-in service can write down the time, account, desk and result.</p>
+<div class="panel"><span class="tag">Record A · Sign-in service</span><strong>08:40 · Nia’s account · Desk 7 · Sign-in accepted</strong></div>
+<p>Read the line aloud. Which part tells you <em>where</em> the sign-in happened? Which part tells you it worked?</p>
+<details><summary>Check your reading</summary><p><strong>Desk 7</strong> tells you where. <strong>Sign-in accepted</strong> tells you the result. A tells you about a sign-in. To find out if a file opened, you’ll need the record kept by the file store.</p></details></article>
+<article><span class="eyebrow">Collect · About 3 minutes</span><h2 tabindex="-1">What does a SIEM do?</h2>
+<p><strong>SIEM</strong> stands for <strong>Security Information and Event Management</strong>. Think of it as a shared log desk. Different systems send it copies of their records. An analyst can search them together, and the SIEM can flag patterns for review.</p>
+<div class="panel" id="collection"><div class="flow"><div><div class="source">Sign-in service</div><div class="source">File store</div></div><span class="wire" aria-hidden="true"><i></i></span><div class="receiver"><strong>SIEM</strong><span id="total">0 copies</span></div></div></div>
+<button id="collect">Collect the three records</button><div id="inbox" hidden><ul class="slips">
+<li><b>A · Sign-in service</b> · 08:40 · Nia · Desk 7 · Sign-in accepted</li>
+<li data-sol><b>B · File store</b> · 08:41 · Sol · Desk 2 · Staff map opened</li>
+<li><b>C · File store</b> · 08:42 · Nia · Desk 7 · Staff map opened</li></ul>
+<label><input type="checkbox" id="filter"> Show only Nia’s records</label><p class="feedback" id="filtered" role="status"></p></div>
+<p class="small">Try the filter. Which two systems recorded something about Nia? Turn it off again to see where Sol’s record went.</p></article>
+<article><span class="eyebrow">Match · About 4 minutes</span><h2 tabindex="-1">What is event correlation?</h2>
+<p><strong>Event correlation</strong> means connecting records that may describe parts of the same activity. Start with A. Look for the same account and desk in a file record, then check whether the times make sense.</p>
+<div class="panel"><span class="tag">Starting point · A</span><strong>08:40 · Nia · Desk 7 · Sign-in accepted</strong></div>
+<fieldset><legend>Which record continues A’s story?</legend><div class="choices"><label><input type="radio" name="match" value="B">B · 08:41 · Sol · Desk 2 · Staff map opened</label><label><input type="radio" name="match" value="C">C · 08:42 · Nia · Desk 7 · Staff map opened</label></div><button id="compare">Check my match</button><p class="feedback" role="status" id="matched"></p></fieldset>
+<p>Say why you chose that record. Name <strong>two matching details</strong> and <strong>the time between the events</strong>. This is what an analyst does when checking a connection suggested by the SIEM.</p></article>
+<article><span class="eyebrow">Explain · About 3 minutes</span><h2 tabindex="-1">What does the alert tell you?</h2>
+<p>The harbour has a simple review rule. <strong>Before 09:00, flag a sign-in followed within three minutes by a staff-map opening from the same account and desk.</strong></p>
+<div class="panel"><span class="tag">SIEM alert · Early map access</span><strong>A + C · Nia · Desk 7 · 08:40 sign-in → 08:42 map opened</strong></div>
+<fieldset><legend>What can you tell your supervisor?</legend><div class="choices"><label><input type="radio" name="claim" value="observed">Nia’s account opened the map from Desk 7 before 09:00.</label><label><input type="radio" name="claim" value="intent">Nia was stealing the map.</label></div><button id="report">Check my wording</button><p class="feedback" role="status" id="reported"></p></fieldset>
+<details><summary>One more clue from the shift supervisor</summary><p>“Nia’s account was scheduled to check the map at 08:45.” That gives you a reasonable explanation for early access. The logs establish what the account did. Confirming who was at the desk and why would take more evidence.</p></details>
+<h3>Explain it in your own words</h3><p>What did the SIEM bring together? What made A and C fit? Why could the alert appear on an ordinary working day?</p>
+<details><summary>Compare with a sample explanation</summary><p>“The SIEM collected the sign-in and file records. I linked A and C because the same account used the same desk two minutes apart. That matched the early-access rule. An early shift could explain it, so I’d check the schedule before raising a concern.”</p></details>
+</article>
+<div class="row controls" id="controls" hidden><button id="prev">Previous</button><span id="position" class="small"></span><button id="next" class="cta">Continue</button></div>
+<noscript><p>Read the four sections in order. The SIEM receives A, B and C. Filtering for Nia shows A and C. Both describe Nia on Desk 7, two minutes apart.</p></noscript>
+</main><footer><span>Signal Harbour · Fictional classroom records</span></footer>
+<script>
+"use strict";
+const byId=id=>document.getElementById(id),pages=Array.from(document.querySelectorAll("article")),tabs=Array.from(document.querySelectorAll("[data-page]"));
+let current=0;
+function openPage(n,focus=true){
+ current=n;pages.forEach((p,i)=>p.hidden=i!==n);
+ tabs.forEach((tab,i)=>{if(i===n)tab.setAttribute("aria-current","step");else tab.removeAttribute("aria-current");});
+ byId("prev").disabled=n===0;byId("next").hidden=n===3;byId("position").textContent="Step "+(n+1)+" of 4";
+ if(focus)pages[n].querySelector("h2").focus();
+}
+tabs.forEach((b,i)=>b.onclick=()=>openPage(i));byId("prev").onclick=()=>openPage(Math.max(0,current-1));byId("next").onclick=()=>openPage(Math.min(3,current+1));
+byId("steps").hidden=false;byId("controls").hidden=false;openPage(0,false);
+byId("collect").onclick=()=>{
+ byId("collection").classList.add("sending");byId("total").textContent="3 copies";byId("inbox").hidden=false;byId("collect").hidden=true;
+ byId("filter").focus();byId("filtered").textContent="All three records are visible. Each still shows the system that wrote it.";
+};
+byId("filter").onchange=e=>{const on=e.target.checked;document.querySelector("[data-sol]").hidden=on;byId("filtered").textContent=on?"A and C are visible. Nia appears in both the sign-in service and the file store.":"All three records are visible again. The filter only changes the view.";};
+function answer(group,button,out,yes,success,retry){
+ byId(button).onclick=()=>{const choice=document.querySelector('input[name="'+group+'"]:checked');byId(out).textContent=choice?(choice.value===yes?success:retry):"Choose one of the two answers first.";};
+ document.querySelectorAll('input[name="'+group+'"]').forEach(el=>el.onchange=()=>byId(out).textContent="");
+}
+answer("match","compare","matched","C","Yes. A and C both name Nia and Desk 7. The map opened two minutes after the sign-in.","B is close in time, but it names Sol on Desk 2. Look for the account and desk from A, then try again.");
+answer("claim","report","reported","observed","Yes. The two sources support that observation. To understand the reason, open the supervisor’s clue below.","The file store recorded that the map opened. It did not record theft or a motive. Try the statement you can verify from A and C.");
+</script></body></html>
